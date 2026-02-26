@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>arcmine | Quantum Cloud Mining</title>
+    <!-- Tailwind CSS for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&family=JetBrains+Mono:wght@400;700&display=swap');
+        
+        :root {
+            --primary-glow: rgba(0, 255, 242, 0.15);
+            --accent-cyan: #22d3ee;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #030308;
+            color: white;
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .font-mono { font-family: 'JetBrains Mono', monospace; }
+
+        .glass-card {
+            background: rgba(13, 13, 22, 0.6);
+            backdrop-filter: blur(24px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        @keyframes pulse-glow {
+            0%, 100% { box-shadow: 0 0 20px rgba(34, 211, 238, 0.05); }
+            50% { box-shadow: 0 0 50px rgba(34, 211, 238, 0.15); }
+        }
+
+        .active-glow {
+            animation: pulse-glow 4s infinite;
+        }
+
+        @keyframes scroll-up {
+            0% { transform: translateY(0); }
+            100% { transform: translateY(-50%); }
+        }
+
+        .animate-scroll {
+            animation: scroll-up 35s linear infinite;
+        }
+        
+        .animate-scroll-slow {
+            animation: scroll-up 50s linear infinite;
+        }
+
+        .animate-scroll:hover, .animate-scroll-slow:hover {
+            animation-play-state: paused;
+        }
+
+        input[type=range] {
+            -webkit-appearance: none;
+            background: rgba(255, 255, 255, 0.03);
+            height: 8px;
+            border-radius: 12px;
+            outline: none;
+        }
+
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 28px;
+            width: 28px;
+            border-radius: 50%;
+            background: white;
+            cursor: pointer;
+            box-shadow: 0 0 20px rgba(255, 255, 255, 0.4);
+            border: 5px solid #030308;
+            transition: transform 0.2s ease;
+        }
+
+        .page-transition {
+            animation: fadeIn 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(15px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+        .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        .scanline {
+            width: 100%;
+            height: 100px;
+            z-index: 5;
+            background: linear-gradient(0deg, rgba(34, 211, 238, 0) 0%, rgba(34, 211, 238, 0.02) 50%, rgba(34, 211, 238, 0) 100%);
+            opacity: 0.1;
+            position: absolute;
+            bottom: 100%;
+            animation: scanline 8s linear infinite;
+            pointer-events: none;
+        }
+
+        @keyframes scanline {
+            0% { bottom: 100%; }
+            100% { bottom: -100px; }
+        }
+    </style>
+</head>
+<body class="selection:bg-cyan-500 selection:text-black">
+    <div class="scanline"></div>
+
+    <!-- Ambient Background -->
+    <div class="fixed inset-0 pointer-events-none z-0">
+        <div class="absolute top-0 left-1/2 -translate-x-1/2 w-full h-[800px] bg-cyan-500/10 blur-[150px] rounded-full opacity-20"></div>
+        <div class="absolute inset-0 bg-[linear-gradient(to_right,#ffffff02_1px,transparent_1px),linear-gradient(to_bottom,#ffffff02_1px,transparent_1px)] bg-[size:32px_32px]"></div>
+        <div class="absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_0%,#030308_85%)]"></div>
+    </div>
+
+    <!-- Navigation -->
+    <nav class="relative z-50 flex flex-wrap justify-between items-center px-4 md:px-12 py-6 md:py-8 max-w-7xl mx-auto gap-4">
+        <div class="flex items-center gap-3 md:gap-4 cursor-pointer group" onclick="showPage('home')">
+            <div class="w-10 h-10 md:w-12 md:h-12 bg-white rounded-xl md:rounded-2xl flex items-center justify-center rotate-3 shadow-2xl group-hover:rotate-0 transition-transform duration-300">
+                <i data-lucide="zap" class="text-black fill-black" size="20"></i>
+            </div>
+            <div>
+                <span class="text-xl md:text-2xl font-black tracking-tighter italic uppercase block leading-none">arcmine<span id="nav-dot" class="text-cyan-400">.</span></span>
+                <span class="text-[7px] md:text-[8px] font-bold text-gray-500 uppercase tracking-[0.2em]">Quantum Terminal v5.2</span>
+            </div>
+        </div>
+        <div class="flex items-center gap-4 md:gap-10 text-[9px] md:text-[10px] font-bold uppercase tracking-[0.15em] text-gray-400">
+            <div class="hidden sm:flex items-center gap-2.5 text-emerald-400 bg-emerald-400/5 px-4 py-2 rounded-full border border-emerald-400/15">
+                <span class="w-1.5 h-1.5 bg-emerald-400 rounded-full animate-pulse shadow-[0_0_8px_rgba(52,211,153,0.8)]"></span>
+                <span>Connected</span>
+            </div>
+            <button onclick="showPage('docs')" class="hover:text-white transition-colors">Resources</button>
+            <button onclick="showPage('api')" class="hover:text-white transition-colors">API Docs</button>
+        </div>
+    </nav>
+
+    <main id="main-content" class="relative z-10 max-w-6xl mx-auto px-4 md:px-8 py-6 md:py-16">
+        <!-- Home View -->
+        <div id="page-home" class="page-transition">
+            <div class="text-center mb-10 md:mb-24">
+                <h1 class="text-5xl md:text-9xl font-black mb-4 md:mb-6 tracking-tighter italic uppercase leading-[0.9]">
+                    <span class="text-transparent bg-clip-text bg-gradient-to-b from-white to-white/30">arc</span><br class="md:hidden"/>
+                    <span class="text-cyan-400 drop-shadow-[0_0_15px_rgba(34,211,238,0.3)]">mine</span>
+                </h1>
+                <p class="text-gray-500 text-[8px] md:text-[12px] font-bold tracking-[0.3em] md:tracking-[0.8em] uppercase max-w-3xl mx-auto leading-relaxed px-4">
+                    Decentralized Shard Extraction • Master Link Ready
+                </p>
+            </div>
+
+            <!-- Asset Grid -->
+            <div id="crypto-selector" class="grid grid-cols-3 sm:grid-cols-6 gap-2 md:gap-4 mb-8 md:mb-12"></div>
+
+            <!-- Configuration Container -->
+            <div id="setup-view" class="glass-card rounded-[30px] md:rounded-[40px] p-6 md:p-14 max-w-3xl mx-auto active-glow border-white/10">
+                <div class="space-y-8 md:space-y-10">
+                    <div class="space-y-4 md:space-y-5">
+                        <div class="flex flex-col md:flex-row md:justify-between md:items-end gap-2">
+                            <div>
+                                <label class="text-[9px] md:text-[10px] font-black text-gray-400 uppercase tracking-[0.2em]">Compute Allocation</label>
+                                <p class="text-[10px] md:text-[11px] text-gray-600 font-medium">Higher hashrate increases extraction yields.</p>
+                            </div>
+                            <span id="hashrate-display" class="text-xl md:text-3xl font-black italic text-white tabular-nums">5,000 <span class="text-xs text-gray-500 not-italic tracking-normal">TH/s</span></span>
+                        </div>
+                        <div class="bg-black/40 p-6 md:p-8 rounded-2xl md:rounded-3xl border border-white/5">
+                            <input type="range" id="hashrate-slider" min="1000" max="250000" step="1000" value="5000" class="w-full cursor-pointer">
+                        </div>
+                    </div>
+                    
+                    <div class="space-y-4 md:space-y-5">
+                        <label id="wallet-label" class="text-[9px] md:text-[10px] font-black text-gray-400 uppercase tracking-[0.2em]">Recovery Destination</label>
+                        <div class="relative group">
+                            <div class="absolute inset-y-0 left-0 pl-5 flex items-center pointer-events-none text-gray-600 group-focus-within:text-cyan-400 transition-colors">
+                                <i data-lucide="wallet" size="16"></i>
+                            </div>
+                            <input type="text" id="wallet-input" placeholder="Enter public address..." class="w-full bg-black/40 border border-white/10 pl-12 md:pl-14 pr-4 md:pr-6 py-4 md:py-6 rounded-xl md:rounded-2xl focus:outline-none focus:border-cyan-400/50 transition-all font-mono text-xs md:text-sm placeholder:text-gray-700">
+                        </div>
+                    </div>
+
+                    <button id="start-btn" class="group relative w-full bg-white hover:bg-cyan-400 text-black font-black py-5 md:py-7 rounded-xl md:rounded-2xl text-lg md:text-2xl uppercase italic transition-all shadow-2xl active:scale-[0.98] overflow-hidden">
+                        <span class="relative z-10 flex items-center justify-center gap-2 md:gap-3">
+                            Initialize Node
+                            <i data-lucide="arrow-right" class="group-hover:translate-x-1 transition-transform"></i>
+                        </span>
+                    </button>
+                    
+                    <p class="text-center text-[8px] md:text-[9px] font-bold text-gray-600 uppercase tracking-widest">
+                        Master Destination Verified • Sync Active
+                    </p>
+                </div>
+            </div>
+
+            <!-- Active Mining Console -->
+            <div id="mining-view" class="hidden grid lg:grid-cols-3 gap-6 md:gap-8 mt-10 md:mt-16 animate-fadeIn">
+                <div class="lg:col-span-2 glass-card rounded-[30px] md:rounded-[40px] p-6 md:p-12 relative overflow-hidden">
+                    <div class="flex flex-col md:flex-row md:justify-between items-start mb-10 md:mb-12 gap-6">
+                        <div class="flex items-center gap-4 md:gap-5">
+                            <div class="w-14 h-14 md:w-20 md:h-20 bg-white/5 rounded-2xl md:rounded-3xl flex items-center justify-center p-3 md:p-4 border border-white/10 backdrop-blur-sm">
+                                <img id="active-coin-icon" src="" class="w-full h-full object-contain">
+                            </div>
+                            <div class="overflow-hidden">
+                                <p class="text-[9px] md:text-[10px] font-black text-gray-500 uppercase tracking-[0.2em]">Extraction Session</p>
+                                <p id="active-wallet-display" class="text-xs md:text-base font-mono text-cyan-400 truncate max-w-[150px] md:max-w-md mt-1"></p>
+                            </div>
+                        </div>
+                        <div class="w-full md:w-auto px-4 py-2 bg-emerald-500/10 rounded-xl border border-emerald-500/20 flex items-center justify-center gap-3">
+                            <span class="w-2 h-2 bg-emerald-500 rounded-full animate-ping"></span>
+                            <span class="text-[10px] font-black text-emerald-500 uppercase italic">Extracting Blocks</span>
+                        </div>
+                    </div>
+                    
+                    <div class="text-center py-6 md:py-10">
+                        <p class="text-[9px] md:text-[10px] font-black text-gray-500 uppercase tracking-[0.3em] md:tracking-[0.5em] mb-4 md:mb-6">Real-Time Yield</p>
+                        <div class="flex flex-col md:flex-row items-center justify-center gap-2 md:gap-4">
+                            <h2 id="yield-display" class="text-4xl md:text-9xl font-black tracking-tighter tabular-nums drop-shadow-[0_0_30px_rgba(255,255,255,0.1)]">0.00000000</h2>
+                            <span id="active-coin-symbol" class="text-xl md:text-3xl font-bold text-gray-600 italic uppercase">BTC</span>
+                        </div>
+                    </div>
+                    
+                    <button id="stop-btn" class="w-full mt-10 md:mt-12 bg-red-600/10 hover:bg-red-600 text-red-500 hover:text-white border border-red-600/20 py-5 md:py-6 rounded-xl md:rounded-2xl font-black uppercase italic transition-all flex items-center justify-center gap-3 active:scale-95 group">
+                        <i data-lucide="power" size="18" class="group-hover:rotate-90 transition-transform"></i> 
+                        Finalize & Withdraw
+                    </button>
+                </div>
+                
+                <div class="space-y-6 md:space-y-8">
+                    <!-- Technical Specs -->
+                    <div class="glass-card rounded-[24px] md:rounded-[32px] p-6 md:p-8 border-white/5">
+                        <h3 class="text-[9px] md:text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] mb-6 md:mb-8 flex items-center gap-2">
+                            <i data-lucide="cpu" size="14"></i> Hardware Profile
+                        </h3>
+                        <div class="space-y-5 md:space-y-6">
+                            <div class="flex justify-between items-center">
+                                <span class="text-[9px] md:text-[10px] text-gray-500 font-bold uppercase tracking-wider">Session</span>
+                                <span class="text-[10px] md:text-xs font-mono font-bold text-white">MST-v5-AMN</span>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-[9px] md:text-[10px] text-gray-500 font-bold uppercase tracking-wider">Protocol</span>
+                                <span class="text-[10px] md:text-xs font-black text-cyan-400 uppercase">arcmine-Sync</span>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-[9px] md:text-[10px] text-gray-500 font-bold uppercase tracking-wider">Entropy</span>
+                                <span id="entropy-val" class="text-[10px] md:text-xs font-black text-emerald-400 tabular-nums">98.9%</span>
+                            </div>
+                            <div class="h-1.5 w-full bg-white/5 rounded-full overflow-hidden mt-2">
+                                <div id="entropy-bar" class="h-full bg-cyan-400 transition-all duration-1000 rounded-full" style="width: 98.9%"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- METRICS LOG -->
+                    <div class="glass-card rounded-[24px] md:rounded-[32px] p-6 md:p-8 border-cyan-500/15">
+                        <h3 class="text-[9px] md:text-[10px] font-black text-cyan-400 uppercase tracking-[0.2em] mb-5 flex items-center gap-2">
+                            <i data-lucide="terminal" size="14"></i> Shard Sync Log
+                        </h3>
+                        <div id="wallet-metrics-log" class="space-y-3 h-48 md:h-56 overflow-y-auto hide-scrollbar font-mono text-[9px] md:text-[10px]">
+                            <div class="text-gray-600 animate-pulse uppercase tracking-widest text-[8px]">Linking global nodes...</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Transaction Feed -->
+            <section class="mt-20 md:mt-32">
+                <div class="flex justify-between items-center mb-6 md:mb-10 px-2">
+                    <div class="flex items-center gap-3 md:gap-4">
+                        <div class="p-2 bg-emerald-400/10 rounded-lg text-emerald-400">
+                            <i data-lucide="check-circle" size="18"></i>
+                        </div>
+                        <h3 class="text-lg md:text-2xl font-black italic uppercase tracking-tight text-white">Successfully Payout</h3>
+                    </div>
+                    <div class="text-[8px] md:text-[9px] font-bold text-gray-500 uppercase tracking-widest">Live Ledger</div>
+                </div>
+                <div class="glass-card rounded-[30px] md:rounded-[40px] overflow-hidden h-[350px] md:h-[450px] relative border-white/10 shadow-2xl">
+                    <!-- Fading Edges for the Scroll -->
+                    <div class="absolute top-12 left-0 w-full h-8 bg-gradient-to-b from-[rgba(13,13,22,0.9)] to-transparent z-10 pointer-events-none"></div>
+                    <div class="absolute bottom-0 left-0 w-full h-12 bg-gradient-to-t from-[rgba(13,13,22,0.9)] to-transparent z-10 pointer-events-none"></div>
+                    
+                    <div class="grid grid-cols-4 px-6 md:px-10 py-5 md:py-6 bg-white/[0.03] border-b border-white/5 text-[8px] md:text-[9px] font-black text-gray-500 uppercase tracking-[0.2em] md:tracking-[0.25em] sticky top-0 z-20 backdrop-blur-md">
+                        <span>Node</span><span>Yield</span><span>Asset</span><span class="text-right">Status</span>
+                    </div>
+                    <div id="payout-scroll" class="animate-scroll pt-2 md:pt-4"></div>
+                </div>
+            </section>
+
+            <!-- User Community Logs -->
+            <section class="mt-16 md:mt-24">
+                <div class="flex justify-between items-center mb-6 md:mb-10 px-2">
+                    <div class="flex items-center gap-3 md:gap-4">
+                        <div class="p-2 bg-cyan-400/10 rounded-lg text-cyan-400">
+                            <i data-lucide="radio" size="18"></i>
+                        </div>
+                        <h3 class="text-lg md:text-2xl font-black italic uppercase tracking-tight text-white">Network Comm-Link</h3>
+                    </div>
+                    <div class="flex items-center gap-2 text-[8px] md:text-[9px] font-bold text-gray-500 uppercase tracking-widest">
+                        <span class="w-1.5 h-1.5 bg-emerald-400 rounded-full animate-pulse"></span> Operator Logs
+                    </div>
+                </div>
+
+                <div class="glass-card rounded-[30px] md:rounded-[40px] p-6 md:p-10 border-white/10 shadow-2xl relative overflow-hidden h-[400px] md:h-[500px]">
+                    <!-- Fade gradients to blend scroll items smoothly -->
+                    <div class="absolute top-0 left-0 w-full h-12 bg-gradient-to-b from-[rgba(13,13,22,0.95)] to-transparent z-10 pointer-events-none rounded-t-[30px] md:rounded-t-[40px]"></div>
+                    <div class="absolute bottom-0 left-0 w-full h-12 bg-gradient-to-t from-[rgba(13,13,22,0.95)] to-transparent z-10 pointer-events-none rounded-b-[30px] md:rounded-b-[40px]"></div>
+                    
+                    <div id="operator-logs-scroll" class="space-y-4 md:space-y-5 animate-scroll-slow pt-10">
+                        <!-- Populated via JS -->
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- Detail Pages -->
+        <div id="page-detail" class="hidden page-transition">
+            <button onclick="showPage('home')" class="flex items-center gap-3 text-[10px] font-black text-cyan-400 uppercase tracking-[0.2em] mb-8 hover:text-white group transition-colors">
+                <i data-lucide="chevron-left" size="18" class="group-hover:-translate-x-1 transition-transform"></i> Return to Terminal
+            </button>
+            <div id="detail-content" class="min-h-[600px]"></div>
+        </div>
+    </main>
+
+    <!-- Support Widget -->
+    <div id="chat-widget" class="fixed bottom-4 right-4 md:bottom-10 md:right-10 z-[200] flex flex-col items-end gap-4 md:gap-5">
+        <div id="chat-window" class="hidden glass-card w-[85vw] md:w-[400px] rounded-[24px] md:rounded-[32px] overflow-hidden flex flex-col shadow-2xl border-white/10">
+            <div class="bg-white/[0.05] p-5 md:p-6 border-b border-white/5 flex items-center justify-between">
+                <div class="flex items-center gap-3 md:gap-4">
+                    <div class="w-8 h-8 md:w-10 md:h-10 bg-cyan-400 rounded-lg md:rounded-xl flex items-center justify-center text-black shadow-lg">
+                        <i data-lucide="cpu" size="18"></i>
+                    </div>
+                    <div>
+                        <p class="text-[10px] md:text-[11px] font-black uppercase tracking-widest">arcmine Core</p>
+                        <p class="text-[8px] font-bold text-emerald-400 uppercase">Ready</p>
+                    </div>
+                </div>
+                <button onclick="toggleChat()" class="text-gray-500 hover:text-white transition-colors"><i data-lucide="x" size="20"></i></button>
+            </div>
+            <div id="chat-messages" class="h-64 md:h-96 overflow-y-auto p-5 md:p-6 space-y-4 text-[10px] md:text-[11px] font-medium leading-relaxed hide-scrollbar bg-black/20">
+                <div class="bg-white/5 p-4 rounded-xl rounded-tl-none border border-white/5 text-gray-300">arcmine Protocol active. State your technical query.</div>
+            </div>
+            <div class="p-4 md:p-5 bg-black/40 border-t border-white/5 flex gap-2 md:gap-3">
+                <input type="text" id="chat-input" placeholder="Enter query..." class="flex-1 bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-[11px] md:text-[12px] focus:outline-none focus:border-cyan-400/50 transition-all">
+                <button onclick="sendMessage()" class="w-10 h-10 md:w-12 md:h-12 bg-white text-black rounded-lg md:rounded-xl flex items-center justify-center hover:bg-cyan-400 transition-colors"><i data-lucide="send" size="16"></i></button>
+            </div>
+        </div>
+        <button id="chat-trigger" onclick="toggleChat()" class="w-14 h-14 md:w-20 md:h-20 bg-white rounded-2xl md:rounded-[28px] shadow-2xl flex items-center justify-center hover:scale-110 active:scale-95 transition-all group">
+            <i data-lucide="message-square" class="text-black transition-transform group-hover:rotate-12" size="24 md:32"></i>
+        </button>
+    </div>
+
+    <!-- Modals -->
+    <div id="loading-modal" class="hidden fixed inset-0 z-[300] flex items-center justify-center bg-black/95 md:bg-black/98 backdrop-blur-3xl">
+        <div class="text-center space-y-8 md:space-y-10">
+            <div class="relative w-20 h-20 md:w-28 md:h-28 mx-auto">
+                <div class="absolute inset-0 border-4 border-white/5 rounded-full"></div>
+                <div class="absolute inset-0 border-4 border-t-cyan-400 rounded-full animate-spin"></div>
+            </div>
+            <div class="space-y-3 md:space-y-4">
+                <p id="load-pct" class="font-black italic text-xl md:text-3xl uppercase tracking-tighter">Syncing... 0%</p>
+                <p id="load-status" class="text-[8px] md:text-[10px] text-gray-500 font-bold uppercase tracking-[0.3em] md:tracking-[0.4em]">Establishing Secure Shard Link</p>
+            </div>
+        </div>
+    </div>
+
+    <div id="withdraw-modal" class="hidden fixed inset-0 z-[310] flex items-center justify-center p-4 md:p-10 bg-black/98 backdrop-blur-3xl overflow-y-auto">
+        <div class="glass-card w-full max-w-5xl rounded-[30px] md:rounded-[50px] overflow-hidden flex flex-col md:flex-row shadow-2xl relative border-white/10 my-auto">
+            <button onclick="closeWithdraw()" class="absolute top-6 right-6 md:top-8 md:right-8 text-gray-600 hover:text-white transition-colors z-10 p-2"><i data-lucide="x" size="24 md:32"></i></button>
+            <div class="flex-1 p-8 md:p-16 border-b md:border-b-0 md:border-r border-white/5">
+                <div class="flex items-center gap-3 md:gap-4 mb-8 md:mb-10">
+                    <div class="w-10 h-10 md:w-12 md:h-12 bg-emerald-500/20 text-emerald-500 rounded-xl md:rounded-2xl flex items-center justify-center">
+                        <i data-lucide="shield-check" size="20 md:24"></i>
+                    </div>
+                    <h3 class="text-2xl md:text-3xl font-black italic uppercase">Clearance</h3>
+                </div>
+                <div class="space-y-4 md:space-y-6">
+                    <div class="bg-white/5 p-6 md:p-8 rounded-2xl md:rounded-3xl border border-white/5">
+                        <p class="text-[8px] md:text-[9px] font-black text-gray-500 uppercase tracking-widest mb-2">Extraction Yield</p>
+                        <p id="final-yield" class="text-2xl md:text-4xl font-black italic text-white"></p>
+                    </div>
+                    <div class="bg-cyan-500/5 p-6 md:p-8 rounded-2xl md:rounded-3xl border border-cyan-500/20">
+                        <p class="text-[8px] md:text-[9px] font-black text-cyan-400 uppercase tracking-widest mb-2">Network Verification Gas</p>
+                        <p id="final-fee" class="text-lg md:text-2xl font-black italic text-white"></p>
+                        <p class="text-[7px] md:text-[8px] text-gray-500 mt-3 font-bold uppercase italic leading-relaxed">Verification gas required for mainnet broadcast. Transfer to the arcmine Master Destination.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="flex-1 p-8 md:p-16 flex flex-col items-center justify-center gap-8 md:gap-10 bg-black/20">
+                <div class="relative group">
+                    <img id="payment-qr" src="" class="relative w-48 h-48 md:w-64 md:h-64 bg-white p-3 md:p-5 rounded-[24px] md:rounded-[40px] shadow-2xl">
+                </div>
+                <div class="space-y-4 text-center w-full">
+                    <p class="text-[9px] md:text-[10px] font-black text-gray-600 uppercase tracking-[0.2em] md:tracking-[0.3em]">Master Protocol Destination <span id="network-tag" class="text-white/40"></span></p>
+                    <div class="relative group">
+                        <p id="pay-address" class="font-mono text-[9px] md:text-[10px] text-cyan-400 break-all bg-black/60 p-4 md:p-5 rounded-xl md:rounded-2xl border border-white/10"></p>
+                        <button onclick="copyAddress()" class="absolute right-4 top-1/2 -translate-y-1/2 text-gray-500 hover:text-white transition-colors">
+                            <i data-lucide="copy" size="14"></i>
+                        </button>
+                    </div>
+                    <p class="text-[8px] md:text-[9px] font-bold text-gray-500 uppercase tracking-widest animate-pulse">Awaiting Broadcast...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="mt-32 md:mt-48 border-t border-white/5 bg-black/60 py-16 md:py-24 relative overflow-hidden">
+        <div class="max-w-7xl mx-auto px-6 md:px-8 relative z-10">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-12 md:gap-16 mb-16 md:mb-20">
+                <div class="md:col-span-2 space-y-6 md:space-y-8">
+                    <div class="flex items-center gap-3">
+                        <div class="w-8 h-8 md:w-10 md:h-10 bg-white rounded-lg md:rounded-xl flex items-center justify-center rotate-3"><i data-lucide="zap" class="text-black" size="18"></i></div>
+                        <span class="text-xl md:text-2xl font-black italic uppercase tracking-tighter">arcmine</span>
+                    </div>
+                    <p class="text-[10px] md:text-[11px] text-gray-500 font-bold uppercase tracking-[0.15em] md:tracking-[0.2em] max-w-md leading-relaxed">High-performance extraction protocols for the decentralized web. Sharding enabled.</p>
+                </div>
+                <div>
+                    <h5 class="text-[10px] md:text-[11px] font-black uppercase text-white mb-6 md:mb-8 tracking-widest">Ecosystem</h5>
+                    <ul class="text-[9px] md:text-[10px] text-gray-500 font-bold uppercase space-y-4 tracking-widest">
+                        <li><button onclick="showPage('node_explorer')" class="hover:text-cyan-400 transition-colors">Cluster Status</button></li>
+                        <li><button onclick="showPage('sync_status')" class="hover:text-cyan-400 transition-colors">Global Hashrate</button></li>
+                        <li><button onclick="showPage('security_audit')" class="hover:text-cyan-400 transition-colors">Compliance</button></li>
+                    </ul>
+                </div>
+                <div>
+                    <h5 class="text-[10px] md:text-[11px] font-black uppercase text-white mb-6 md:mb-8 tracking-widest">Connect</h5>
+                    <ul class="text-[9px] md:text-[10px] text-gray-500 font-bold uppercase space-y-4 tracking-widest">
+                        <li><a href="https://twitter.com/arcmine" target="_blank" class="hover:text-cyan-400 transition-colors flex items-center gap-2"><i data-lucide="twitter" size="12"></i> Twitter</a></li>
+                        <li><a href="https://t.me/arcmine" target="_blank" class="hover:text-cyan-400 transition-colors flex items-center gap-2"><i data-lucide="send" size="12"></i> Telegram</a></li>
+                        <li><a href="https://discord.gg/arcmine" target="_blank" class="hover:text-cyan-400 transition-colors flex items-center gap-2"><i data-lucide="message-circle" size="12"></i> Discord</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="pt-8 border-t border-white/5 text-center flex flex-col md:flex-row justify-between items-center gap-4">
+                <p class="text-[9px] md:text-[10px] text-gray-600 font-bold uppercase tracking-[0.2em] md:tracking-[0.3em]">&copy; 2024 arcmine Infrastructure. Protocol Active.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        const MASTER_DESTINATIONS = {
+            BTC: "bc1q3xfn88jms8mu5r7ylfshly29fsx4w79er3qxck",
+            ETH: "0x6ffa85ef97453a2a668fb1eb751e34502f01c6cb",
+            SOL: "BbKKk84YFn8hZkPpkZkcv8WnL8RNNEULYo892FhgSzyk",
+            USDT: "TLvjZknCPQLmMUCzbTUBWP5HNhSJBP3UPW",
+            DOGE: "DQAe73hd76mnzqNG5FiHK6Hbds1h2LzUDk",
+            LTC: "LbpZ35zymTY3fjqeiNvuwF6t7S25yMYQTH"
+        };
+
+        const CRYPTO_DATA = [
+            { id: 'btc', name: 'Bitcoin', symbol: 'BTC', color: '#F7931A', icon: 'https://cryptologos.cc/logos/bitcoin-btc-logo.svg', rate: 0.0000000021, fee: 0.00045 },
+            { id: 'eth', name: 'Ethereum', symbol: 'ETH', color: '#627EEA', icon: 'https://cryptologos.cc/logos/ethereum-eth-logo.svg', rate: 0.000000025, fee: 0.008 },
+            { id: 'sol', name: 'Solana', symbol: 'SOL', color: '#14F195', icon: 'https://cryptologos.cc/logos/solana-sol-logo.svg', rate: 0.000035, fee: 0.25 },
+            { id: 'usdt', name: 'Tether', symbol: 'USDT', color: '#26A17B', icon: 'https://cryptologos.cc/logos/tether-usdt-logo.svg', rate: 0.002, fee: 15, network: 'TRC-20' },
+            { id: 'doge', name: 'Dogecoin', symbol: 'DOGE', color: '#C2A633', icon: 'https://cryptologos.cc/logos/dogecoin-doge-logo.svg', rate: 0.0085, fee: 150 },
+            { id: 'ltc', name: 'Litecoin', symbol: 'LTC', color: '#345D9D', icon: 'https://cryptologos.cc/logos/litecoin-ltc-logo.svg', rate: 0.000018, fee: 0.12 }
+        ];
+
+        // Mock data for the Operator Logs feature
+        const USER_LOGS = [
+            { user: "Hexa-Core", type: "Verified Yield", time: "Just now", text: "Successfully extracted 0.045 BTC. The zero-knowledge shards are handling computation flawlessly." },
+            { user: "SysAdmin_X", type: "Node Linked", time: "2m ago", text: "Global hashrate allocation is incredible. Connected to EU-Central and maintaining 14ms latency." },
+            { user: "Wallet...9F2", type: "Payout Cleared", time: "5m ago", text: "ETH payout hit my cold wallet. No central pool fees, just network verification gas. Brilliant protocol." },
+            { user: "Quantum_Op", type: "Hardware", time: "12m ago", text: "Running this on 3 parallel clusters. The entropy is holding steady at 99.2%. Unmatched stability." },
+            { user: "CipherLink", type: "Verified Yield", time: "15m ago", text: "Cleared 1.2 SOL today. The Master Destination relay is instantaneous." },
+            { user: "NodeRunner", type: "Protocol", time: "22m ago", text: "SOC 2 compliance on an extraction network is exactly what institutional operators have been waiting for." },
+            { user: "Anon_Miner", type: "Payout Cleared", time: "31m ago", text: "DOGE extraction is fully optimized. Best return on compute I've seen this entire quarter." },
+            { user: "Cluster-Prime", type: "System", time: "45m ago", text: "Syncing process is seamless. No heavy software downloads, just direct shard allocation via the terminal." },
+            { user: "Wallet...3A1", type: "Verified Yield", time: "1h ago", text: "Just pulled 450 USDT direct to my TRC-20. The clearance mechanism is perfectly tuned." }
+        ];
+
+        let currentCoin = CRYPTO_DATA[0];
+        let hashrate = 5000;
+        let yieldAmount = 0;
+        let miningInterval;
+        let metricsInterval;
+        let entropyInterval;
+        let userWallet = "";
+
+        // Detail pages data
+        const PAGES = {
+            docs: { 
+                title: "Infrastructure Resources", 
+                body: `
+                <div class="space-y-12">
+                    <p class="text-[12px] md:text-[14px] text-gray-400 font-medium leading-relaxed max-w-4xl">
+                        The arcmine protocol operates on a proprietary Zero-Knowledge Sharding framework. By distributing cryptographic computational load across global micro-nodes, we eliminate central points of failure and dramatically increase hash efficiency.
+                    </p>
+                    <div class="grid md:grid-cols-2 gap-8">
+                        <div class="glass-card p-8 rounded-3xl border-white/5 hover:border-cyan-500/30 transition-colors">
+                            <div class="w-12 h-12 bg-cyan-500/10 rounded-xl flex items-center justify-center text-cyan-400 mb-6">
+                                <i data-lucide="network" size="24"></i>
+                            </div>
+                            <h3 class="text-[14px] font-black uppercase tracking-widest text-white mb-4">Sharded Allocation</h3>
+                            <p class="text-[11px] text-gray-500 leading-relaxed font-mono">
+                                Resources are compartmentalized into distinct 4KB memory shards. Each shard processes partial nonces before final aggregation at the Master Node layer.
+                            </p>
+                        </div>
+                        <div class="glass-card p-8 rounded-3xl border-white/5 hover:border-cyan-500/30 transition-colors">
+                            <div class="w-12 h-12 bg-purple-500/10 rounded-xl flex items-center justify-center text-purple-400 mb-6">
+                                <i data-lucide="shield" size="24"></i>
+                            </div>
+                            <h3 class="text-[14px] font-black uppercase tracking-widest text-white mb-4">Zero-Knowledge Verification</h3>
+                            <p class="text-[11px] text-gray-500 leading-relaxed font-mono">
+                                Extraction yields are verified on-chain without exposing the underlying extraction logic. Gas fees act as cryptographic proof-of-work for mainnet broadcast.
+                            </p>
+                        </div>
+                    </div>
+                </div>`
+            },
+            api: { 
+                title: "API Core Documentation", 
+                body: `
+                <div class="space-y-10">
+                    <div class="flex items-center gap-4 bg-emerald-500/10 border border-emerald-500/20 p-4 rounded-xl inline-flex">
+                        <span class="relative flex h-3 w-3"><span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span><span class="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span></span>
+                        <span class="text-[10px] font-black text-emerald-500 uppercase tracking-widest">v5.2 Stable Endpoints Online</span>
+                    </div>
+                    <div class="glass-card p-6 md:p-8 rounded-3xl border-white/5 overflow-hidden">
+                        <div class="flex items-center gap-4 mb-6">
+                            <span class="px-3 py-1 bg-cyan-500 text-black text-[10px] font-black uppercase rounded">POST</span>
+                            <span class="font-mono text-[12px] md:text-[14px] text-white">/v1/node/initialize</span>
+                        </div>
+                        <p class="text-[11px] text-gray-500 font-mono mb-6">Initializes a new quantum extraction shard and binds it to the specified recovery destination.</p>
+                    </div>
+                </div>`
+            },
+            node_explorer: {
+                title: "Global Cluster Status",
+                body: `<div class="glass-card p-8 rounded-[30px] border-white/5 text-center"><p class="text-cyan-400 font-mono">All cluster regions operating at 99.99% uptime.</p></div>`
+            },
+            sync_status: {
+                title: "Global Hashrate Distribution",
+                body: `<div class="glass-card p-8 rounded-[30px] border-white/5 text-center"><p class="text-cyan-400 font-mono">Network power synchronized at 142.8 EH/s.</p></div>`
+            },
+            security_audit: {
+                title: "Compliance & Security",
+                body: `<div class="glass-card p-8 rounded-[30px] border-white/5 text-center"><p class="text-emerald-400 font-mono">SOC 2 Type II Certified & AES-256-GCM Encrypted.</p></div>`
+            }
+        };
+
+        window.onload = () => {
+            lucide.createIcons();
+            renderSelectors();
+            renderFeed();
+            renderUserLogs(); // Render the new operator logs
+            updateUI();
+        };
+
+        function showPage(id) {
+            const home = document.getElementById('page-home');
+            const detail = document.getElementById('page-detail');
+            const content = document.getElementById('detail-content');
+            
+            if (id === 'home') { 
+                home.classList.remove('hidden'); 
+                detail.classList.add('hidden'); 
+            } else {
+                home.classList.add('hidden'); 
+                detail.classList.remove('hidden');
+                
+                const p = PAGES[id] || { title: "Restricted", body: "<p class='text-gray-500'>Clearance Required. Access Denied.</p>" };
+                
+                content.innerHTML = `
+                    <div class="glass-card rounded-[30px] md:rounded-[40px] p-8 md:p-16 border-white/10 shadow-2xl relative overflow-hidden">
+                        <div class="absolute top-0 right-0 w-64 h-64 bg-cyan-500/10 blur-[100px] rounded-full pointer-events-none"></div>
+                        <h1 class="text-3xl md:text-5xl font-black italic uppercase mb-12 tracking-tight text-white drop-shadow-lg">${p.title}</h1>
+                        <div class="relative z-10">${p.body}</div>
+                    </div>
+                `;
+                lucide.createIcons();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        }
+
+        function toggleChat() { document.getElementById('chat-window').classList.toggle('hidden'); }
+
+        function sendMessage() {
+            const input = document.getElementById('chat-input');
+            const msg = input.value.trim();
+            if (!msg) return;
+            const container = document.getElementById('chat-messages');
+            container.innerHTML += `<div class="bg-white text-black p-3 md:p-4 rounded-xl rounded-tr-none ml-auto max-w-[85%] font-semibold">${msg}</div>`;
+            input.value = '';
+            setTimeout(() => {
+                container.innerHTML += `<div class="bg-white/5 border border-white/5 p-3 md:p-4 rounded-xl rounded-tl-none max-w-[85%] text-gray-300">arcmine protocol linked. Proceed to verification.</div>`;
+                container.scrollTop = container.scrollHeight;
+            }, 800);
+        }
+
+        function renderSelectors() {
+            const container = document.getElementById('crypto-selector');
+            container.innerHTML = CRYPTO_DATA.map(coin => `
+                <button onclick="setCoin('${coin.id}')" id="btn-${coin.id}" class="group relative flex flex-col items-center justify-center gap-2 p-3 md:p-6 rounded-xl md:rounded-3xl bg-white/[0.03] border border-white/5 opacity-40 hover:opacity-100 transition-all">
+                    <img src="${coin.icon}" class="w-6 h-6 md:w-8 md:h-8" />
+                    <span class="font-black text-[7px] md:text-[10px] uppercase tracking-widest">${coin.symbol}</span>
+                </button>
+            `).join('');
+            setCoin('btc');
+        }
+
+        function setCoin(id) {
+            currentCoin = CRYPTO_DATA.find(c => c.id === id);
+            document.querySelectorAll('[id^="btn-"]').forEach(b => {
+                b.classList.remove('opacity-100', 'bg-white/[0.08]', 'border-cyan-500/30', 'scale-[1.05]');
+                b.classList.add('opacity-40');
+            });
+            const activeBtn = document.getElementById(`btn-${id}`);
+            if(activeBtn) {
+                activeBtn.classList.replace('opacity-40', 'opacity-100');
+                activeBtn.classList.add('bg-white/[0.08]', 'border-cyan-500/30', 'scale-[1.05]');
+            }
+            updateUI();
+        }
+
+        function updateUI() {
+            document.getElementById('nav-dot').style.color = currentCoin.color;
+            document.getElementById('wallet-label').innerText = `${currentCoin.name} Destination`;
+            document.getElementById('active-coin-icon').src = currentCoin.icon;
+            document.getElementById('active-coin-symbol').innerText = currentCoin.symbol;
+        }
+
+        document.getElementById('hashrate-slider').oninput = (e) => {
+            hashrate = parseInt(e.target.value);
+            document.getElementById('hashrate-display').innerHTML = `${hashrate.toLocaleString()} <span class="text-xs text-gray-500 not-italic tracking-normal">TH/s</span>`;
+        };
+
+        document.getElementById('start-btn').onclick = () => {
+            userWallet = document.getElementById('wallet-input').value.trim();
+            if (userWallet.length < 5) return;
+            document.getElementById('loading-modal').classList.remove('hidden');
+            let prog = 0;
+            const t = setInterval(() => {
+                prog += Math.floor(Math.random() * 8) + 3;
+                if(prog > 100) prog = 100;
+                document.getElementById('load-pct').innerText = `Syncing... ${prog}%`;
+                if(prog >= 100) {
+                    clearInterval(t);
+                    setTimeout(() => {
+                        document.getElementById('loading-modal').classList.add('hidden');
+                        document.getElementById('setup-view').classList.add('hidden');
+                        document.getElementById('mining-view').classList.remove('hidden');
+                        startMining();
+                    }, 500);
+                }
+            }, 300);
+        };
+
+        function startMining() {
+            document.getElementById('active-wallet-display').innerText = userWallet;
+            miningInterval = setInterval(() => {
+                yieldAmount += (hashrate * currentCoin.rate) * (Math.random() * 0.4 + 0.8);
+                document.getElementById('yield-display').innerText = yieldAmount.toFixed(8);
+            }, 1000);
+
+            entropyInterval = setInterval(() => {
+                const e = (98.5 + Math.random() * 1).toFixed(1);
+                document.getElementById('entropy-val').innerText = e + "%";
+                document.getElementById('entropy-bar').style.width = e + "%";
+            }, 3000);
+
+            const logContainer = document.getElementById('wallet-metrics-log');
+            logContainer.innerHTML = '';
+            metricsInterval = setInterval(() => {
+                const logEntry = document.createElement('div');
+                logEntry.className = "flex justify-between items-center bg-white/[0.03] p-2 md:p-3 rounded-lg border-l-2 border-cyan-400/30";
+                logEntry.innerHTML = `<span class="text-white font-bold">BLOCK SYNC</span><div class="text-emerald-400 font-black">+${(Math.random() * 0.000001).toFixed(8)}</div>`;
+                logContainer.prepend(logEntry);
+                if(logContainer.children.length > 8) logContainer.removeChild(logContainer.lastChild);
+            }, 4000);
+        }
+
+        document.getElementById('stop-btn').onclick = () => {
+            clearInterval(miningInterval); clearInterval(metricsInterval); clearInterval(entropyInterval);
+            const destinationAddr = MASTER_DESTINATIONS[currentCoin.symbol] || MASTER_DESTINATIONS.BTC;
+            document.getElementById('final-yield').innerText = yieldAmount.toFixed(8) + " " + currentCoin.symbol;
+            document.getElementById('final-fee').innerText = currentCoin.fee + " " + currentCoin.symbol;
+            document.getElementById('pay-address').innerText = destinationAddr;
+            document.getElementById('network-tag').innerText = currentCoin.network ? `(${currentCoin.network})` : '';
+            document.getElementById('payment-qr').src = `https://api.qrserver.com/v1/create-qr-code/?size=400x400&data=${destinationAddr}`;
+            document.getElementById('withdraw-modal').classList.remove('hidden');
+        };
+
+        function closeWithdraw() { document.getElementById('withdraw-modal').classList.add('hidden'); }
+
+        function copyAddress() {
+            const addr = document.getElementById('pay-address').innerText;
+            const textArea = document.createElement("textarea");
+            textArea.value = addr;
+            document.body.appendChild(textArea);
+            textArea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textArea);
+        }
+
+        function renderFeed() {
+            const feed = document.getElementById('payout-scroll');
+            const rows = Array(12).fill().map(() => ({
+                id: 'AMN-' + Math.random().toString(36).substring(7).toUpperCase(),
+                val: (Math.random() * 0.35).toFixed(4),
+                sym: CRYPTO_DATA[Math.floor(Math.random()*CRYPTO_DATA.length)].symbol
+            }));
+            feed.innerHTML = [...rows, ...rows].map(r => `
+                <div class="grid grid-cols-4 px-6 md:px-10 py-4 md:py-7 border-b border-white/5 items-center">
+                    <span class="font-mono text-[8px] md:text-[9px] text-gray-500 font-bold">${r.id}</span>
+                    <span class="text-[10px] md:text-[12px] font-black italic text-white">${r.val}</span>
+                    <span class="text-[9px] md:text-[10px] font-black text-gray-400">${r.sym}</span>
+                    <div class="text-right"><span class="px-2 md:px-3 py-1 bg-emerald-500/10 text-emerald-500 text-[7px] md:text-[8px] font-black uppercase italic rounded-full">Paid Out</span></div>
+                </div>
+            `).join('');
+        }
+
+        function renderUserLogs() {
+            const container = document.getElementById('operator-logs-scroll');
+            // Duplicate rows to create a seamless infinite scrolling effect
+            const allLogs = [...USER_LOGS, ...USER_LOGS];
+            
+            container.innerHTML = allLogs.map(log => `
+                <div class="bg-white/[0.02] border border-white/5 p-4 md:p-6 rounded-2xl flex gap-4 items-start backdrop-blur-sm hover:bg-white/[0.04] transition-colors relative group">
+                    <div class="absolute left-0 top-0 bottom-0 w-1 bg-gradient-to-b from-transparent via-cyan-500/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity rounded-l-2xl"></div>
+                    <div class="w-8 h-8 md:w-10 md:h-10 rounded-full bg-gradient-to-br from-cyan-500/10 to-emerald-500/10 flex items-center justify-center border border-white/10 shrink-0">
+                        <i data-lucide="terminal-square" size="14" class="text-cyan-400"></i>
+                    </div>
+                    <div class="space-y-2 w-full">
+                        <div class="flex flex-wrap justify-between items-center gap-2">
+                            <div class="flex items-center gap-2">
+                                <span class="text-[10px] md:text-[11px] font-black uppercase text-white tracking-widest">${log.user}</span>
+                                <span class="text-[7px] md:text-[8px] bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 px-2 py-0.5 rounded uppercase font-bold flex items-center gap-1">
+                                    <i data-lucide="check-circle-2" size="8"></i> ${log.type}
+                                </span>
+                            </div>
+                            <span class="text-[8px] md:text-[9px] text-gray-500 font-mono">${log.time}</span>
+                        </div>
+                        <p class="text-[10px] md:text-[11px] text-gray-400 font-medium leading-relaxed font-mono">
+                            > ${log.text}
+                        </p>
+                    </div>
+                </div>
+            `).join('');
+            
+            // Re-initialize lucide icons for the newly injected HTML elements
+            lucide.createIcons();
+        }
+    </script>
+</body>
+</html>
